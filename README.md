@@ -1,76 +1,83 @@
-# RAG Chat
+# RAG Chat: chat with your documents, locally
 
-A local, privacy-friendly **Retrieval-Augmented Generation** chat app. Upload PDF, TXT, or DOCX files, build a vector index, and ask questions grounded in your documents — answered with cited sources. Everything runs locally via [Ollama](https://ollama.com); no data leaves your machine and no API keys are required.
+![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
+![LangChain](https://img.shields.io/badge/LangChain-1C3C3C)
+![Chroma](https://img.shields.io/badge/Chroma-vector_store-orange)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![Ollama](https://img.shields.io/badge/Ollama-local-black)
 
-Built with [Streamlit](https://streamlit.io), [LangChain](https://www.langchain.com), and [Chroma](https://www.trychroma.com).
+Upload PDF, Word or text files, build a vector index, and ask questions that are answered **only from your documents**, with the source passages cited under every answer. Everything runs locally through [Ollama](https://ollama.com). No data leaves your machine and no API keys are needed.
 
-## Features
+## Demo
 
-- 📄 Ingest **PDF, TXT, and DOCX** files (multiple at once)
-- 🔍 Semantic retrieval over your documents with a persistent Chroma vector store
-- 💬 Streaming chat responses grounded strictly in retrieved context
-- 📌 Inline **source citations** (file name, page, and snippet) for every answer
-- ⚙️ Switch LLM / embedding models and tune top-k retrieval from the sidebar
-- 🔒 Fully local — powered by Ollama, no external services
+<!-- Add a short GIF: upload a PDF, ask a question, expand Sources. -->
+<!-- ![RAG Chat demo](docs/demo.gif) -->
 
-## Prerequisites
+## Highlights
 
-- **Python 3.10+**
-- **[Ollama](https://ollama.com)** installed and running
+- **Retrieval-augmented generation** with LangChain: chunk, embed, store in Chroma, retrieve top-k, answer.
+- **Grounded answers:** the prompt tells the model to answer only from the retrieved context, or say it doesn't have enough information.
+- **Citations on every answer:** file name, page and snippet for each source passage.
+- **Swap models from the sidebar:** choose the LLM, the embedding model and top-k without restarting.
+- **Persistent index:** the Chroma store survives restarts, with a one-click reset.
 
-Pull the models used by the app (defaults shown):
+## How it works
+
+```
+PDF / DOCX / TXT ──► loaders ──► split (~800 chars, 100 overlap)
+                                        │
+                                        ▼
+                    Ollama embeddings (nomic-embed-text) ──► Chroma (persistent)
+                                                                  │
+question ──► retrieve top-k chunks ◄──────────────────────────────┘
+                     │
+                     ▼
+        Ollama LLM (answers only from context) ──► streamed answer + sources
+```
+
+## Stack
+
+| Layer | Tech |
+|---|---|
+| LLM | Ollama · `llama3.2:3b` by default (any pulled model, e.g. `mistral-small3.2:24b`) |
+| Embeddings | Ollama · `nomic-embed-text` |
+| Orchestration | LangChain (loaders, text splitter, prompt chain) |
+| Vector store | Chroma, persisted to `./chroma_db` |
+| UI | Streamlit |
+
+## Run it
+
+**You need:** Python 3.10+ and [Ollama](https://ollama.com) running.
 
 ```bash
 ollama pull llama3.2:3b
 ollama pull nomic-embed-text
-```
 
-You can also use `llama3:latest` or `mistral-small3.2:24b` — just select them in the sidebar (and pull them first).
-
-## Setup
-
-```bash
 git clone https://github.com/Nanthu-FS/rag_app.git
 cd rag_app
-
 python -m venv .venv
-# Windows
-.venv\Scripts\activate
-# macOS / Linux
-source .venv/bin/activate
-
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS / Linux
 pip install -r requirements.txt
+streamlit run app.py            # http://localhost:8501
 ```
 
-## Running
+On Windows you can also double-click `run.bat`.
 
-Make sure Ollama is running, then start the app:
+## Using it
 
-```bash
-streamlit run app.py
-```
-
-On Windows you can also just double-click **`run.bat`**.
-
-The app opens at <http://localhost:8501>.
-
-## Usage
-
-1. In the sidebar, choose your **LLM** and **embedding** models and the number of chunks to retrieve (top-k).
+1. In the sidebar, pick the LLM, the embedding model and how many chunks to retrieve (top-k).
 2. Upload one or more documents and click **Ingest Documents**.
-3. Once the vector store is ready, ask questions in the chat box.
-4. Expand **Sources** under any answer to see the cited passages.
+3. Ask questions in the chat box.
+4. Expand **Sources** under any answer to see the passages it used.
 
-Use **Clear chat** to reset the conversation, or **Reset index** to delete the vector store and start fresh.
+**Clear chat** resets the conversation. **Reset index** deletes the vector store.
 
-## How it works
+## Limits and next steps
 
-1. Documents are loaded and split into ~800-character chunks (100-char overlap).
-2. Chunks are embedded with an Ollama embedding model and stored in a persistent Chroma database (`./chroma_db`).
-3. On each question, the top-k most relevant chunks are retrieved and passed as context to the LLM.
-4. The model answers **only** from the provided context, or says it doesn't have enough information.
+- Fixed-size chunking can split tables and headings. Structure-aware chunking would improve answers on long reports.
+- Next: hybrid search (BM25 + vectors), a re-ranker, and a small evaluation set to measure answer quality.
 
-## Notes
+## What I learned
 
-- The `chroma_db/` index is generated locally and is **not** tracked in git.
-- No API keys or secrets are used — all inference is local via Ollama.
+<!-- Optional: 2 or 3 lines in your own words. -->
